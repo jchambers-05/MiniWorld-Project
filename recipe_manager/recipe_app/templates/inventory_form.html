@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Add ingredient' if mode == 'add' else 'Edit ' ~ row.name }} - Recipe &amp; Grocery Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ 'Add an ingredient' if mode == 'add' else 'Edit ' ~ row.name }}</h1>
+</div>
+
+<form method="post" class="form card narrow">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+  {% if mode == 'add' %}
+    <label>Ingredient
+      <select name="ingredient_id" required autofocus>
+        <option value="">Choose an ingredient&hellip;</option>
+        {% for fg, group_items in ingredients|groupby('food_group') %}
+          <optgroup label="{{ fg|title }}">
+            {% for g in group_items %}
+              <option value="{{ g.ingredient_id }}"
+                {{ 'selected' if form.ingredient_id == g.ingredient_id|string else '' }}>
+                {{ g.name }} ({{ g.base_unit }}, {{ 'shelf-safe' if g.storage_type == 'shelf_safe' else 'perishable' }})
+              </option>
+            {% endfor %}
+          </optgroup>
+        {% endfor %}
+      </select>
+    </label>
+    <p class="muted small">Quantities use the unit shown in brackets (grams, milliliters, or number of items).
+       Adding something you already have increases its quantity.</p>
+  {% else %}
+    <p class="muted">{{ row.food_group|title }} &middot; measured in <strong>{{ row.unit }}</strong></p>
+  {% endif %}
+
+  <label>Quantity{% if mode == 'edit' %} ({{ row.unit }}){% endif %}
+    <input type="number" name="quantity" value="{{ form.quantity }}" step="0.01"
+           min="{{ '0' if mode == 'edit' else '0.01' }}" max="999999.99" required>
+  </label>
+
+  <label><span>Best-by date <span class="muted">(optional)</span></span>
+    <input type="date" name="expiration_date" value="{{ form.expiration_date }}">
+  </label>
+
+  <div class="form-actions">
+    <button class="btn primary" type="submit">{{ 'Add to pantry' if mode == 'add' else 'Save changes' }}</button>
+    <a href="{{ url_for('inventory') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

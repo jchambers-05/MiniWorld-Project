@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}My Inventory - Recipe &amp; Grocery Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>My Inventory</h1>
+  <a class="btn primary" href="{{ url_for('inventory_add') }}">+ Add ingredient</a>
+</div>
+
+{% if alerts.soon or alerts.expired %}
+<div class="banner">
+  {% if alerts.soon %}
+    <strong>{{ alerts.soon }}</strong> item{{ '' if alerts.soon == 1 else 's' }} expire within 3 days.
+  {% endif %}
+  {% if alerts.expired %}
+    <strong>{{ alerts.expired }}</strong> item{{ ' has' if alerts.expired == 1 else 's have' }} already expired.
+  {% endif %}
+  <a href="{{ url_for('inventory', sort='expiration') }}">Sort by best-by date</a>
+</div>
+{% endif %}
+
+{% if group_counts %}
+<div class="chips" aria-label="Items per food group">
+  {% for row in group_counts %}
+    <span class="chip">{{ row.food_group|title }} <b>{{ row.n }}</b></span>
+  {% endfor %}
+</div>
+{% endif %}
+
+<form class="filters card" method="get" action="{{ url_for('inventory') }}">
+  <label>Search
+    <input type="search" name="q" value="{{ f.q }}" placeholder="e.g. egg">
+  </label>
+  <label>Food group
+    <select name="food_group">
+      <option value="">All</option>
+      {% for v in food_groups %}
+        <option value="{{ v }}" {{ 'selected' if f.food_group == v else '' }}>{{ v|title }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Storage
+    <select name="storage_type">
+      <option value="">All</option>
+      <option value="perishable" {{ 'selected' if f.storage_type == 'perishable' else '' }}>Perishable</option>
+      <option value="shelf_safe" {{ 'selected' if f.storage_type == 'shelf_safe' else '' }}>Shelf-safe</option>
+    </select>
+  </label>
+  <label>Sort by
+    <select name="sort">
+      <option value="expiration" {{ 'selected' if f.sort == 'expiration' else '' }}>Best-by date</option>
+      <option value="name" {{ 'selected' if f.sort == 'name' else '' }}>Name</option>
+      <option value="food_group" {{ 'selected' if f.sort == 'food_group' else '' }}>Food group</option>
+      <option value="quantity" {{ 'selected' if f.sort == 'quantity' else '' }}>Quantity</option>
+    </select>
+  </label>
+  <label>Group by
+    <select name="group">
+      <option value="">None</option>
+      <option value="food_group" {{ 'selected' if f.group == 'food_group' else '' }}>Food group</option>
+      <option value="storage_type" {{ 'selected' if f.group == 'storage_type' else '' }}>Storage</option>
+    </select>
+  </label>
+  <div class="filter-actions">
+    <button class="btn" type="submit">Apply</button>
+    <a href="{{ url_for('inventory') }}">Reset</a>
+  </div>
+</form>
+
+{% if items %}
+<div class="table-wrap card">
+  <table>
+    <thead>
+      <tr>
+        <th>Item</th><th>Food group</th><th>Storage</th>
+        <th class="num">Quantity</th><th>Best-by</th><th><span class="sr">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% set ns = namespace(last=None) %}
+      {% for it in items %}
+        {% if f.group %}
+          {% set gv = it[f.group] %}
+          {% if gv != ns.last %}
+            <tr class="group-row"><td colspan="6">{{ gv|replace('_', '-')|title }}</td></tr>
+            {% set ns.last = gv %}
+          {% endif %}
+        {% endif %}
+        <tr class="{{ 'expired' if it.days_left is not none and it.days_left < 0 else ('soon' if it.days_left is not none and it.days_left <= 3 else '') }}">
+          <td><strong>{{ it.name }}</strong></td>
+          <td>{{ it.food_group|title }}</td>
+          <td>{{ 'Shelf-safe' if it.storage_type == 'shelf_safe' else 'Perishable' }}</td>
+          <td class="num">{{ it.quantity|qty }} {{ it.unit }}</td>
+          <td>
+            {% if it.days_left is none %}
+              <span class="muted">&mdash;</span>
+            {% elif it.days_left < 0 %}
+              <span class="tag red">Expired {{ -it.days_left }} day{{ '' if it.days_left == -1 else 's' }} ago</span>
+            {% elif it.days_left == 0 %}
+              <span class="tag amber">Today</span>
+            {% elif it.days_left <= 3 %}
+              <span class="tag amber">In {{ it.days_left }} day{{ '' if it.days_left == 1 else 's' }}</span>
+            {% else %}
+              {{ it.exp_label }}
+            {% endif %}
+          </td>
+          <td>
+            <div class="actions">
+              <a href="{{ url_for('inventory_edit', ingredient_id=it.ingredient_id) }}">Edit</a>
+              <form method="post" action="{{ url_for('inventory_delete', ingredient_id=it.ingredient_id) }}"
+                    data-name="{{ it.name }}"
+                    onsubmit="return confirm('Remove ' + this.dataset.name + ' from your pantry?');">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <button class="linklike danger" type="submit">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty card">
+  <p>No items match.</p>
+  <p class="muted">Try clearing the filters, or <a href="{{ url_for('inventory_add') }}">add an ingredient</a>.</p>
+</div>
+{% endif %}
+{% endblock %}

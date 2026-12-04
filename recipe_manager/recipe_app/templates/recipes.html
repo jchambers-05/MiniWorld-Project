@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block title %}Recipes - Recipe &amp; Grocery Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Recipes</h1>
+  <span class="muted">{{ recipes|length }} recipe{{ '' if recipes|length == 1 else 's' }}</span>
+</div>
+
+<form class="filters card" method="get" action="{{ url_for('recipes') }}">
+  <input type="hidden" name="f" value="1">
+  <label>Search
+    <input type="search" name="q" value="{{ f.q }}" placeholder="e.g. pasta">
+  </label>
+  <label>Meal type
+    <select name="meal_type">
+      <option value="">All</option>
+      {% for m in meal_types %}
+        <option value="{{ m }}" {{ 'selected' if f.meal_type == m else '' }}>{{ m|title }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Max calories per serving
+    <input type="number" name="max_calories" value="{{ f.max_calories }}" min="0" step="50" placeholder="any">
+  </label>
+  <label>Sort by
+    <select name="sort">
+      <option value="ready" {{ 'selected' if f.sort == 'ready' else '' }}>Fewest missing</option>
+      <option value="expiring" {{ 'selected' if f.sort == 'expiring' else '' }}>Uses expiring items</option>
+      <option value="rating" {{ 'selected' if f.sort == 'rating' else '' }}>Highest rated</option>
+      <option value="calories" {{ 'selected' if f.sort == 'calories' else '' }}>Fewest calories</option>
+      <option value="name" {{ 'selected' if f.sort == 'name' else '' }}>Name</option>
+    </select>
+  </label>
+  <div class="checks">
+    <label class="check"><input type="checkbox" name="can_make" value="1" {{ 'checked' if f.can_make else '' }}> Can make now</label>
+    <label class="check"><input type="checkbox" name="favs_only" value="1" {{ 'checked' if f.favs_only else '' }}> Favorites only</label>
+    <label class="check"><input type="checkbox" name="hide_allergens" value="1" {{ 'checked' if f.hide_allergens else '' }}>
+      Hide my allergens{% if my_allergens %} ({{ my_allergens|join(', ') }}){% endif %}</label>
+  </div>
+  <div class="filter-actions">
+    <button class="btn" type="submit">Apply</button>
+    <a href="{{ url_for('recipes') }}">Reset</a>
+  </div>
+</form>
+
+{% if recipes %}
+<div class="recipe-grid">
+  {% for r in recipes %}
+  <article class="recipe-card card">
+    <div class="rc-head">
+      <h2><a href="{{ url_for('recipe_detail', recipe_id=r.recipe_id) }}">{{ r.name }}</a></h2>
+      <form method="post" action="{{ url_for('recipe_favorite', recipe_id=r.recipe_id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="back" value="{{ request.full_path }}">
+        <button class="star {{ 'on' if r.is_fav else '' }}" type="submit"
+                aria-label="{{ 'Remove from favorites' if r.is_fav else 'Add to favorites' }}"
+                title="{{ 'Remove from favorites' if r.is_fav else 'Add to favorites' }}">{{ '&#9733;'|safe if r.is_fav else '&#9734;'|safe }}</button>
+      </form>
+    </div>
+    <p class="muted rc-meta">
+      {{ (r.meal_type or 'Any meal')|title }} &middot; {{ r.calories|qty }} cal/serving &middot; {{ r.protein|qty }} g protein
+    </p>
+    <div class="rc-tags">
+      {% if r.missing == 0 %}
+        <span class="tag green">Ready to cook</span>
+      {% else %}
+        <span class="tag amber">Missing {{ r.missing }} of {{ r.needed }} ingredients</span>
+      {% endif %}
+      {% if r.uses_expiring %}
+        <span class="tag amber">Uses {{ r.uses_expiring }} expiring item{{ '' if r.uses_expiring == 1 else 's' }}</span>
+      {% endif %}
+      {% if r.my_allergens %}
+        <span class="tag red">Contains {{ r.my_allergens }}</span>
+      {% endif %}
+    </div>
+    <p class="rc-rating">
+      {% if r.review_count %}
+        <span class="stars">&#9733;</span> {{ '%.1f' % r.avg_rating }}
+        <span class="muted">({{ r.review_count }} rating{{ '' if r.review_count == 1 else 's' }})</span>
+      {% else %}
+        <span class="muted">No ratings yet</span>
+      {% endif %}
+    </p>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty card">
+  <p>No recipes match.</p>
+  <p class="muted">Try clearing a filter. If "Hide my allergens" is ticked, recipes containing them are left out.</p>
+</div>
+{% endif %}
+{% endblock %}

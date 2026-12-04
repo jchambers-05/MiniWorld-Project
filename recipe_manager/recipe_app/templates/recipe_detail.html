@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}{{ recipe.name }} - Recipe &amp; Grocery Manager{% endblock %}
+{% block content %}
+<p class="small"><a href="{{ url_for('recipes') }}">&larr; All recipes</a></p>
+
+<div class="page-head">
+  <div>
+    <h1>{{ recipe.name }}</h1>
+    <p class="muted">
+      {{ (recipe.meal_type or 'Any meal')|title }} &middot; serves {{ recipe.serving_size }}
+      {% if recipe.review_count %}
+        &middot; <span class="stars">&#9733;</span> {{ '%.1f' % recipe.avg_rating }}
+        ({{ recipe.review_count }} rating{{ '' if recipe.review_count == 1 else 's' }})
+      {% endif %}
+    </p>
+  </div>
+  <form method="post" action="{{ url_for('recipe_favorite', recipe_id=recipe.recipe_id) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn" type="submit">{{ '&#9733; Favorited'|safe if is_fav else '&#9734; Add to favorites'|safe }}</button>
+  </form>
+</div>
+
+{% for a in allergens if a.mine %}
+  {% if loop.first %}
+  <div class="banner danger">
+    <strong>Allergy warning:</strong> this recipe contains
+    {% for b in allergens if b.mine %}{{ b.name }}{{ ', ' if not loop.last else '' }}{% endfor %},
+    which you listed as an allergen.
+  </div>
+  {% endif %}
+{% endfor %}
+
+<div class="detail-grid">
+  <section class="card">
+    <h2>Ingredients</h2>
+    <ul class="ing-list">
+      {% for i in ingredients %}
+      <li class="ing {{ i.status }}">
+        <span class="mark" aria-hidden="true">{{ '&#10003;'|safe if i.status == 'have' else ('!' if i.status == 'short' else '&#10007;'|safe) }}</span>
+        <span class="ing-name">{{ i.name }}</span>
+        <span class="ing-qty">{{ i.needed|qty }} {{ i.unit }}</span>
+        <span class="ing-state">
+          {% if i.status == 'have' %}
+            you have {{ i.have|qty }}
+            {% if i.days_left is not none and 0 <= i.days_left <= 3 %}
+              <span class="tag amber">expires in {{ i.days_left }} day{{ '' if i.days_left == 1 else 's' }}</span>
+            {% endif %}
+          {% elif i.status == 'short' %}
+            only {{ i.have|qty }} {{ i.unit }} in pantry
+          {% else %}
+            not in your pantry
+          {% endif %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <form method="post" action="{{ url_for('recipe_cook', recipe_id=recipe.recipe_id) }}" class="cook"
+          onsubmit="return confirm('Take these ingredients out of your pantry?');">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      {% if not_ready == 0 %}
+        <button class="btn primary" type="submit">Cook this recipe</button>
+        <span class="muted small">Removes the ingredients above from your pantry.</span>
+      {% else %}
+        <button class="btn" type="button" disabled>Cook this recipe</button>
+        <span class="muted small">Missing {{ not_ready }} ingredient{{ '' if not_ready == 1 else 's' }}.</span>
+      {% endif %}
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Nutrition per serving</h2>
+    <dl class="nutrition">
+      <div><dt>Calories</dt><dd>{{ recipe.calories_per_serving|qty }}</dd></div>
+      <div><dt>Protein</dt><dd>{{ recipe.protein_per_serving|qty }} g</dd></div>
+      <div><dt>Carbs</dt><dd>{{ recipe.carbs_per_serving|qty }} g</dd></div>
+      <div><dt>Fat</dt><dd>{{ recipe.fat_per_serving|qty }} g</dd></div>
+    </dl>
+    <h3>Allergens</h3>
+    {% if allergens %}
+      <p>{% for a in allergens %}<span class="tag {{ 'red' if a.mine else 'gray' }}">{{ a.name }}</span> {% endfor %}</p>
+    {% else %}
+      <p class="muted">None of the tracked allergens.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>Instructions</h2>
+  <ol class="steps">
+    {% for s in steps %}<li>{{ s }}</li>{% endfor %}
+  </ol>
+</section>
+
+<section class="card">
+  <h2>Ratings and reviews</h2>
+  <form method="post" action="{{ url_for('recipe_rate', recipe_id=recipe.recipe_id) }}" class="form rate-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label>Your rating
+      <select name="rating" required>
+        <option value="">Choose&hellip;</option>
+        {% for n, label in [(5, 'Loved it'), (4, 'Good'), (3, 'Okay'), (2, 'Not great'), (1, 'Poor')] %}
+          <option value="{{ n }}" {{ 'selected' if mine and mine.rating == n else '' }}>{{ n }} &#9733; &ndash; {{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label><span>Review <span class="muted">(optional)</span></span>
+      <textarea name="review_text" rows="3" maxlength="1000">{{ mine.review_text if mine and mine.review_text else '' }}</textarea>
+    </label>
+    <div><button class="btn" type="submit">{{ 'Update my rating' if mine else 'Save rating' }}</button></div>
+  </form>
+
+  {% if reviews %}
+  <ul class="reviews">
+    {% for rv in reviews %}
+    <li>
+      <div><span class="stars">{{ '&#9733;'|safe * rv.rating }}</span>
+        <strong>{{ 'You' if rv.mine else rv.username }}</strong>
+        <span class="muted small">{{ rv.date_label }}</span></div>
+      {% if rv.review_text %}<p>{{ rv.review_text }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    <p class="muted">No ratings yet. Be the first.</p>
+  {% endif %}
+</section>
+{% endblock %}
