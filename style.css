@@ -1,0 +1,83 @@
+/* Recipe & Grocery Manager - no external fonts or libraries, so the app
+   looks the same on any machine, even offline. */
+:root {
+  --bg: #EAF7CF;
+  --card: #ffffff;
+  --ink: #26302b;
+  --muted: #6b756f;
+  --line: #e6e1d8;
+  --green: #2f6f4e;
+  --green-dark: #245a3f;
+  --green-tint: #e8f2ec;
+  --amber: #9a5b00;
+  --amber-tint: #fdf0d5;
+  --red: #b42318;
+  --red-tint: #fdeceb;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background-image: linear-gradient(rgba(250,248,244,.85), rgba(250,248,244,.85)), url(foodclips.png);
+  background-size: 110%;
+  background-position: center;
+}
+
+a { color: var(--green); }
+h1 { font-size: 1.6rem; margin: 0; }
+code { background: var(--green-tint); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+
+.topbar {
+  display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+  padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--line);
+}
+.brand { font-weight: 700; text-decoration: none; color: var(--green); font-size: 1.1rem; }
+.topbar nav { display: flex; gap: 16px; flex: 1; }
+.topbar nav a { text-decoration: none; color: var(--ink); padding: 4px 0; border-bottom: 2px solid transparent; }
+.topbar nav a.active { border-bottom-color: var(--green); font-weight: 600; }
+.logout { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.who { color: var(--muted); }
+
+.container { max-width: 1000px; margin: 0 auto; padding: 24px 16px 64px; }
+
+.page-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.muted { color: var(--muted); }
+.small { font-size: .9rem; }
+
+/* Buttons and links that look like text */
+.btn {
+  display: inline-block; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); font: inherit; cursor: pointer; text-decoration: none;
+}
+.btn:hover { background: var(--bg); }
+.btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+.btn.primary:hover { background: var(--green-dark); }
+.linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--green); cursor: pointer; text-decoration: underline; }
+.linklike.danger { color: var(--red); }
+
+/* Messages */
+.flash { padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; border: 1px solid; }
+.flash.ok { background: var(--green-tint); border-color: #bcd9c8; color: var(--green-dark); }
+.flash.error { background: var(--red-tint); border-color: #f3c3bf; color: var(--red); }
+.banner { background: var(--amber-tint); border: 1px solid #f0d9a2; color: var(--amber); padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; }
+.banner a { margin-left: 8px; color: var(--amber); }
+
+/* Forms */
+.form { display: flex; flex-direction: column; gap: 14px; }
+.form label, .filters label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: .92rem; }
+.form label .muted { font-weight: 400; }
+input, select {
+  font: inherit; padding: 8px 10px; border: 1px solid #cfc9bd; border-radius: 8px; background: #fff; color: var(--ink);
+}
+input:focus, select:focus, .btn:focus-visible, a:focus-visible, .linklike:focus-visible {
+  outline: 2px solid var(--green); outline-offset: 2px;
+}
+.form-actions { display: flex; align-items: center; gap: 16px; }
+.narrow { max-width: 480px; }
+.auth-card { max-width: 420px; margin: 32px auto; }
+.auth-card h1 { margin-bottom: 4px; }
+.auth-card .form { margin: 16px 0; }
