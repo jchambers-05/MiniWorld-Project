@@ -30,8 +30,7 @@ try:
 except ImportError:      # python-dotenv not installed: use real environment variables
     pass
 
-# The app connects as the limited login "recipe_app" that miniworld_setup.sql
-# creates. It never uses the "postgres" superuser.
+# The app connects as the limited login "recipe_app" that miniworld_setup.sql creates. 
 DATABASE_URL = os.environ.get(
     "DATABASE_URL",
     "postgresql://recipe_app:recipe_app_pw@localhost:5432/recipe_manager")
@@ -47,10 +46,8 @@ STORAGE_TYPES = ["perishable", "shelf_safe"]
 
 # ---------------------------------------------------------------------
 # Database helpers
-# One connection per web request, closed automatically afterwards.
-# Values are ALWAYS passed as %s parameters, never pasted into the SQL
-# text, which is what protects against SQL injection.
-# ---------------------------------------------------------------------
+
+#open one connection per page and closes the db afterwares 
 def get_db():
     if "db" not in g:
         g.db = psycopg2.connect(DATABASE_URL)
@@ -63,7 +60,7 @@ def close_db(_exc):
     if db is not None:
         db.close()
 
-
+# runs SELECT query + returns rows 
 def query(sql, params=None, one=False):
     """Run a SELECT. Returns a list of dict rows (or one row / None)."""
     cur = get_db().cursor(cursor_factory=psycopg2.extras.RealDictCursor)
@@ -76,7 +73,7 @@ def query(sql, params=None, one=False):
         return rows[0] if rows else None
     return rows
 
-
+#runs an INSERT, update or delete query and commits on success 
 def execute(sql, params=None):
     """Run an INSERT / UPDATE / DELETE as one transaction.
 
@@ -118,7 +115,7 @@ def back_to(default_endpoint, **values):
 
 
 # ---------------------------------------------------------------------
-# Form-safety helpers: login check and a simple CSRF token so another
+# login check and a simple CSRF token so another
 # website cannot submit forms on a logged-in student's behalf.
 # ---------------------------------------------------------------------
 def login_required(view):
@@ -158,7 +155,7 @@ def qty_filter(value):
 
 
 # ---------------------------------------------------------------------
-# Input parsing
+# Input parsing - checking what user types and returing a value or error message 
 # ---------------------------------------------------------------------
 def parse_quantity(raw, allow_zero=False):
     """Return (Decimal, None) or (None, error message)."""
@@ -185,13 +182,14 @@ def parse_date(raw):
 
 
 # ---------------------------------------------------------------------
-# Accounts (requirement 7): register, log in, log out
+# Accounts: register, log in, log out
 # ---------------------------------------------------------------------
 @app.route("/")
 def index():
     return redirect(url_for("inventory" if "user_id" in session else "login"))
 
-
+# strpes a bcrpyt hash made by PostgreSQL but not pass word itself 
+# NMAE USERNAME PHONE(optional)
 @app.route("/register", methods=["GET", "POST"])
 def register():
     form = {"name": "", "username": "", "phone": ""}
@@ -236,7 +234,9 @@ def register():
                 return redirect(url_for("login"))
     return render_template("register.html", form=form)
 
-
+# LOGIN
+# this will ask the db if the types password matches the hash or not 
+# make sure to strip username and password to avoid invcluding whitespaces!! 
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
@@ -247,6 +247,7 @@ def login():
             """SELECT user_id, name FROM user_account
                WHERE username = %s AND password_hash = crypt(%s, password_hash)""",
             (username, password), one=True)
+        #from document 
         if user:
             session.clear()
             session["user_id"] = user["user_id"]
@@ -255,7 +256,7 @@ def login():
         flash("Invalid username or password.", "error")
     return render_template("login.html", show_demo=SHOW_DEMO_HINT)
 
-
+# ON CLICKING LOGOUT please return back to the inital login page
 @app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
@@ -263,21 +264,23 @@ def logout():
 
 
 # ---------------------------------------------------------------------
-# Inventory (requirements 1-4): list, search, filter, sort, group,
-# add, edit, delete.
+# INVENTORY: including functions list, search, filter, sort, group, add, 
+# # edit, delete.
 # ---------------------------------------------------------------------
 
 # ORDER BY text comes from these fixed dictionaries, never from user
-# input, so it is safe to place in the SQL string.
+# input so okay to put in SQL string 
 SORTS = {
     "expiration": "i.expiration_date NULLS LAST, g.name",
     "name": "g.name",
     "food_group": "g.food_group, g.name",
     "quantity": "i.quantity DESC, g.name",
 }
+# g. = grocery_item 
 GROUPS = {"food_group": "g.food_group", "storage_type": "g.storage_type"}
 
 
+# routing to inbentory page once user LOGIN confirmed 
 @app.route("/inventory")
 @login_required
 def inventory():
@@ -302,6 +305,9 @@ def inventory():
     if f["group"]:
         order_by = GROUPS[f["group"]] + ", " + order_by
 
+
+    # page will build its filters as (%s = '' OR confition) so an empty box 
+    # will skip filter
     # Escape LIKE wildcards so searching for "%" or "_" matches literally.
     escaped = f["q"].replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     items = query(
@@ -335,14 +341,18 @@ def inventory():
     return render_template("inventory.html", items=items, f=f, alerts=alerts,
                            group_counts=group_counts, food_groups=FOOD_GROUPS,
                            storage_types=STORAGE_TYPES)
-
+# WORKING 
 
 def catalog():
     """Every ingredient a student can add, with its measuring unit."""
     return query("""SELECT ingredient_id, name, food_group, storage_type, base_unit
                     FROM grocery_item ORDER BY food_group, name""")
 
-
+# ADDING INGREDIENTS TO ONES INVENTORY (PANTRY) 
+# when adding, prompt user to choose from the catalog of ingredients, enter quanity,
+# and expiration date (optional)
+# if inventory already contains ingredient, increce quantity in pantry  
+# + aleart user was already in pantry so quant was increased 
 @app.route("/inventory/add", methods=["GET", "POST"])
 @login_required
 def inventory_add():
@@ -378,6 +388,7 @@ def inventory_add():
             except psycopg2.Error as err:
                 db_failed(err)
             else:
+                # added ingredient already in pantrY y 
                 if existing:
                     flash(f"{item['name']} was already in your pantry, so the quantity was increased.", "ok")
                 else:
@@ -386,7 +397,7 @@ def inventory_add():
     return render_template("inventory_form.html", mode="add", form=form,
                            ingredients=catalog(), row=None)
 
-
+# looks up item in pantry and returns or throws 404 not found 
 def get_row_or_404(uid, ingredient_id):
     row = query(
         """SELECT g.ingredient_id, g.name, g.food_group, i.quantity, i.unit,
@@ -397,7 +408,7 @@ def get_row_or_404(uid, ingredient_id):
         abort(404)
     return row
 
-
+# EDITING AN IGNREDIENT   
 @app.route("/inventory/<int:ingredient_id>/edit", methods=["GET", "POST"])
 @login_required
 def inventory_edit(ingredient_id):
@@ -423,7 +434,7 @@ def inventory_edit(ingredient_id):
     return render_template("inventory_form.html", mode="edit", form=form,
                            row=row, ingredients=[])
 
-
+# DELETING AN INGREDIENT FROM PANTRY 
 @app.route("/inventory/<int:ingredient_id>/delete", methods=["POST"])
 @login_required
 def inventory_delete(ingredient_id):
@@ -438,14 +449,14 @@ def inventory_delete(ingredient_id):
         flash(f"Removed {row['name']} from your pantry.", "ok")
     return redirect(url_for("inventory"))
 
-
+# RECIPES 
 # ---------------------------------------------------------------------
-# Recipes (requirements 2, 4, 5, 6): browse and match against the pantry,
-# favorite, rate and review, and cook (a database transaction).
+# Recipes: browse and match against the pantry,
+# favorite, rate and review, and cook .
 # ---------------------------------------------------------------------
 MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack"]
 
-# Fixed ORDER BY choices (never built from user input).
+# Fixed ORDER BY choices. dropdown choices, sort by asc or desc 
 RECIPE_SORTS = {
     "ready": "x.missing ASC, x.uses_expiring DESC, x.name",
     "expiring": "x.uses_expiring DESC, x.missing ASC, x.name",
@@ -592,7 +603,7 @@ def recipe_detail(recipe_id):
                            not_ready=not_ready, allergens=allergens, reviews=reviews,
                            mine=mine, is_fav=is_fav, steps=steps)
 
-
+# RECIPE FAVORITE: 
 @app.route("/recipes/<int:recipe_id>/favorite", methods=["POST"])
 @login_required
 def recipe_favorite(recipe_id):
@@ -635,7 +646,8 @@ def recipe_rate(recipe_id):
             db_failed(err)
     return redirect(url_for("recipe_detail", recipe_id=recipe_id))
 
-
+# COOKING A RECIPE: decrement all the ingredients in the pantry during this transaction,
+# if user has enough infredients, else: change nothing and alert user  
 @app.route("/recipes/<int:recipe_id>/cook", methods=["POST"])
 @login_required
 def recipe_cook(recipe_id):

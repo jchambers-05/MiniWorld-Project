@@ -10,7 +10,7 @@
 --  WARNING: this DROPS and recreates the database "recipe_manager".
 --
 --  Demo logins (all use the password  password123):
---      alex_pantry, blake_allergy, casey_expiring, dana_planner
+--      joe_pantry, adrian_allergy, peter_expiring, lola_planner
 -- =====================================================================
 
 \set ON_ERROR_STOP on
@@ -593,23 +593,23 @@ JOIN grocery_item g ON g.name = v.item;
 
 -- ---------------------------------------------------------------------
 -- DEMO USERS: each one shows off a different feature.
---   alex_pantry    -> "what can I make right now?" (several full matches)
---   blake_allergy  -> allergen filter (allergic to peanuts and milk)
---   casey_expiring -> expiration warning (5 items expire within 3 days)
---   dana_planner   -> favorites, ratings, and a full weekly meal plan
+--   joe_pantry    -> "what can I make right now?" (several full matches)
+--   adrian_allergy  -> allergen filter (allergic to peanuts and milk)
+--   peter_expiring -> expiration warning (5 items expire within 3 days)
+--   lola_planner   -> favorites, ratings, and a full weekly meal plan
 -- Passwords are hashed with bcrypt (crypt + gen_salt). Login check:
 --   SELECT user_id FROM user_account
 --   WHERE username = :u AND password_hash = crypt(:p, password_hash);
 -- ---------------------------------------------------------------------
 INSERT INTO user_account (name, username, password_hash, phone_number) VALUES
-    ('Alex Rivera',  'alex_pantry',    crypt('password123', gen_salt('bf')), '555-0101'),
-    ('Blake Chen',   'blake_allergy',  crypt('password123', gen_salt('bf')), '555-0102'),
-    ('Casey Morgan', 'casey_expiring', crypt('password123', gen_salt('bf')), '555-0103'),
-    ('Dana Patel',   'dana_planner',   crypt('password123', gen_salt('bf')), '555-0104');
+    ('Joe Miner',  'joe_pantry',    crypt('password123', gen_salt('bf')), '555-0101'),
+    ('Adrian Monk',   'adrian_allergy',  crypt('password123', gen_salt('bf')), '555-0102'),
+    ('Peter Parker', 'peter_expiring', crypt('password123', gen_salt('bf')), '555-0103'),
+    ('Lola Bunny',   'lola_planner',   crypt('password123', gen_salt('bf')), '555-0104');
 
 INSERT INTO user_allergen (user_id, allergen_id)
 SELECT u.user_id, a.allergen_id
-FROM (VALUES ('blake_allergy','Peanuts'), ('blake_allergy','Milk')) AS v(uname, aname)
+FROM (VALUES ('adrian_allergy','Peanuts'), ('adrian_allergy','Milk')) AS v(uname, aname)
 JOIN user_account u ON u.username = v.uname
 JOIN allergen a     ON a.name = v.aname;
 
@@ -620,42 +620,42 @@ INSERT INTO user_inventory (user_id, ingredient_id, quantity, unit, expiration_d
 SELECT u.user_id, g.ingredient_id, v.qty, g.base_unit, CURRENT_DATE + v.days
 FROM (VALUES
     -- Alex: can make Egg Fried Rice, Spaghetti with Marinara, Cheesy Eggs, PB Banana Toast
-    ('alex_pantry','Eggs',6,12), ('alex_pantry','Butter',100,60), ('alex_pantry','Cheddar cheese',150,20),
-    ('alex_pantry','Milk',500,7), ('alex_pantry','Whole wheat bread',8,6),
-    ('alex_pantry','Peanut butter',300,NULL), ('alex_pantry','Banana',3,4),
-    ('alex_pantry','Honey',200,NULL), ('alex_pantry','Spaghetti',500,NULL),
-    ('alex_pantry','Marinara sauce',400,NULL), ('alex_pantry','Garlic',6,30),
-    ('alex_pantry','Olive oil',300,NULL), ('alex_pantry','Mozzarella',100,10),
-    ('alex_pantry','White rice',600,NULL), ('alex_pantry','Soy sauce',150,NULL),
-    ('alex_pantry','Frozen mixed vegetables',300,90), ('alex_pantry','Onion',2,14),
+    ('joe_pantry','Eggs',6,12), ('joe_pantry','Butter',100,60), ('joe_pantry','Cheddar cheese',150,20),
+    ('joe_pantry','Milk',500,7), ('joe_pantry','Whole wheat bread',8,6),
+    ('joe_pantry','Peanut butter',300,NULL), ('joe_pantry','Banana',3,4),
+    ('joe_pantry','Honey',200,NULL), ('joe_pantry','Spaghetti',500,NULL),
+    ('joe_pantry','Marinara sauce',400,NULL), ('joe_pantry','Garlic',6,30),
+    ('joe_pantry','Olive oil',300,NULL), ('joe_pantry','Mozzarella',100,10),
+    ('joe_pantry','White rice',600,NULL), ('joe_pantry','Soy sauce',150,NULL),
+    ('joe_pantry','Frozen mixed vegetables',300,90), ('joe_pantry','Onion',2,14),
 
     -- Blake: can make Tofu Veggie Stir-Fry and Lentil Soup (no peanuts or dairy)
-    ('blake_allergy','White rice',500,NULL), ('blake_allergy','Eggs',6,10),
-    ('blake_allergy','Tofu (firm)',400,5), ('blake_allergy','Broccoli',300,4),
-    ('blake_allergy','Bell pepper',2,6), ('blake_allergy','Carrot',3,12),
-    ('blake_allergy','Soy sauce',200,NULL), ('blake_allergy','Olive oil',200,NULL),
-    ('blake_allergy','Garlic',5,25), ('blake_allergy','Lentils (dry)',500,NULL),
-    ('blake_allergy','Diced tomatoes (canned)',800,NULL), ('blake_allergy','Chicken broth',1000,NULL),
-    ('blake_allergy','Onion',3,14), ('blake_allergy','Spinach',100,3),
+    ('adrian_allergy','White rice',500,NULL), ('adrian_allergy','Eggs',6,10),
+    ('adrian_allergy','Tofu (firm)',400,5), ('adrian_allergy','Broccoli',300,4),
+    ('adrian_allergy','Bell pepper',2,6), ('adrian_allergy','Carrot',3,12),
+    ('adrian_allergy','Soy sauce',200,NULL), ('adrian_allergy','Olive oil',200,NULL),
+    ('adrian_allergy','Garlic',5,25), ('adrian_allergy','Lentils (dry)',500,NULL),
+    ('adrian_allergy','Diced tomatoes (canned)',800,NULL), ('adrian_allergy','Chicken broth',1000,NULL),
+    ('adrian_allergy','Onion',3,14), ('adrian_allergy','Spinach',100,3),
 
     -- Casey: chicken, milk, spinach, yogurt, and bread expire within 3 days
-    ('casey_expiring','Chicken breast',500,1), ('casey_expiring','Milk',1000,1),
-    ('casey_expiring','Spinach',150,2), ('casey_expiring','Greek yogurt',400,2),
-    ('casey_expiring','Whole wheat bread',6,2), ('casey_expiring','Eggs',12,9),
-    ('casey_expiring','Flour tortillas',8,15), ('casey_expiring','Cheddar cheese',200,14),
-    ('casey_expiring','Bell pepper',3,5), ('casey_expiring','Onion',3,10),
-    ('casey_expiring','White rice',500,NULL), ('casey_expiring','Taco seasoning',50,NULL),
-    ('casey_expiring','Mozzarella',150,5), ('casey_expiring','Butter',100,30),
+    ('peter_expiring','Chicken breast',500,1), ('peter_expiring','Milk',1000,1),
+    ('peter_expiring','Spinach',150,2), ('peter_expiring','Greek yogurt',400,2),
+    ('peter_expiring','Whole wheat bread',6,2), ('peter_expiring','Eggs',12,9),
+    ('peter_expiring','Flour tortillas',8,15), ('peter_expiring','Cheddar cheese',200,14),
+    ('peter_expiring','Bell pepper',3,5), ('peter_expiring','Onion',3,10),
+    ('peter_expiring','White rice',500,NULL), ('peter_expiring','Taco seasoning',50,NULL),
+    ('peter_expiring','Mozzarella',150,5), ('peter_expiring','Butter',100,30),
 
     -- Dana: can make Overnight Oats and Black Bean Tacos
-    ('dana_planner','Rolled oats',500,NULL), ('dana_planner','Milk',300,5),
-    ('dana_planner','Greek yogurt',200,8), ('dana_planner','Banana',2,3),
-    ('dana_planner','Honey',150,NULL), ('dana_planner','Flour tortillas',6,10),
-    ('dana_planner','Black beans (canned)',480,NULL), ('dana_planner','Tomato',2,5),
-    ('dana_planner','Onion',2,12), ('dana_planner','Avocado',2,4),
-    ('dana_planner','Cheddar cheese',100,18), ('dana_planner','Taco seasoning',40,NULL),
-    ('dana_planner','Spaghetti',300,NULL), ('dana_planner','Olive oil',100,NULL),
-    ('dana_planner','Garlic',4,20)
+    ('lola_planner','Rolled oats',500,NULL), ('lola_planner','Milk',300,5),
+    ('lola_planner','Greek yogurt',200,8), ('lola_planner','Banana',2,3),
+    ('lola_planner','Honey',150,NULL), ('lola_planner','Flour tortillas',6,10),
+    ('lola_planner','Black beans (canned)',480,NULL), ('lola_planner','Tomato',2,5),
+    ('lola_planner','Onion',2,12), ('lola_planner','Avocado',2,4),
+    ('lola_planner','Cheddar cheese',100,18), ('lola_planner','Taco seasoning',40,NULL),
+    ('lola_planner','Spaghetti',300,NULL), ('lola_planner','Olive oil',100,NULL),
+    ('lola_planner','Garlic',4,20)
 ) AS v(uname, item, qty, days)
 JOIN user_account u ON u.username = v.uname
 JOIN grocery_item g ON g.name = v.item;
@@ -664,10 +664,10 @@ JOIN grocery_item g ON g.name = v.item;
 INSERT INTO user_favorite (user_id, recipe_id)
 SELECT u.user_id, r.recipe_id
 FROM (VALUES
-    ('dana_planner','Black Bean Tacos'), ('dana_planner','Chicken Broccoli Stir-Fry'),
-    ('dana_planner','Lentil Soup'), ('dana_planner','Garlic Shrimp Pasta'),
-    ('alex_pantry','Egg Fried Rice'), ('casey_expiring','Chicken Quesadillas'),
-    ('blake_allergy','Tofu Veggie Stir-Fry')
+    ('lola_planner','Black Bean Tacos'), ('lola_planner','Chicken Broccoli Stir-Fry'),
+    ('lola_planner','Lentil Soup'), ('lola_planner','Garlic Shrimp Pasta'),
+    ('joe_pantry','Egg Fried Rice'), ('peter_expiring','Chicken Quesadillas'),
+    ('adrian_allergy','Tofu Veggie Stir-Fry')
 ) AS v(uname, rname)
 JOIN user_account u ON u.username = v.uname
 JOIN recipe r       ON r.name = v.rname;
@@ -676,21 +676,21 @@ JOIN recipe r       ON r.name = v.rname;
 INSERT INTO user_recipe_rating (user_id, recipe_id, rating, rating_date, review_text)
 SELECT u.user_id, r.recipe_id, v.rating, CURRENT_DATE - v.days_ago, v.review
 FROM (VALUES
-    ('alex_pantry','Egg Fried Rice',5,3,'Cheap and fast, perfect after class.'),
-    ('alex_pantry','Spaghetti with Marinara',4,9,'Solid basic dinner.'),
-    ('alex_pantry','Cheesy Scrambled Eggs',4,14,'Good before an early lecture.'),
-    ('blake_allergy','Tofu Veggie Stir-Fry',5,2,'Great protein, easy cleanup.'),
-    ('blake_allergy','Lentil Soup',4,6,'Makes great leftovers.'),
-    ('blake_allergy','Egg Fried Rice',4,11,'Skipped nothing, tasted great.'),
-    ('casey_expiring','Chicken Quesadillas',5,1,'Used up my chicken before it expired.'),
-    ('casey_expiring','Veggie Omelette',4,5,'Quick way to use spinach.'),
-    ('casey_expiring','Black Bean Tacos',4,8,'Filling and cheap.'),
-    ('dana_planner','Black Bean Tacos',5,4,'My go-to weeknight meal.'),
-    ('dana_planner','Chicken Broccoli Stir-Fry',4,7,'Easy to double for meal prep.'),
-    ('dana_planner','Lentil Soup',5,10,'Cheapest meal on the list.'),
-    ('dana_planner','Garlic Shrimp Pasta',4,12,'Feels fancy for little effort.'),
-    ('dana_planner','Overnight Oats',3,15,'Fine, but a bit plain.'),
-    ('dana_planner','Spaghetti with Marinara',4,20,NULL)
+    ('joe_pantry','Egg Fried Rice',5,3,'Cheap and fast, perfect after class.'),
+    ('joe_pantry','Spaghetti with Marinara',4,9,'Solid basic dinner.'),
+    ('joe_pantry','Cheesy Scrambled Eggs',4,14,'Good before an early lecture.'),
+    ('adrian_allergy','Tofu Veggie Stir-Fry',5,2,'Great protein, easy cleanup.'),
+    ('adrian_allergy','Lentil Soup',4,6,'Makes great leftovers.'),
+    ('adrian_allergy','Egg Fried Rice',4,11,'Skipped nothing, tasted great.'),
+    ('peter_expiring','Chicken Quesadillas',5,1,'Used up my chicken before it expired.'),
+    ('peter_expiring','Veggie Omelette',4,5,'Quick way to use spinach.'),
+    ('peter_expiring','Black Bean Tacos',4,8,'Filling and cheap.'),
+    ('lola_planner','Black Bean Tacos',5,4,'My go-to weeknight meal.'),
+    ('lola_planner','Chicken Broccoli Stir-Fry',4,7,'Easy to double for meal prep.'),
+    ('lola_planner','Lentil Soup',5,10,'Cheapest meal on the list.'),
+    ('lola_planner','Garlic Shrimp Pasta',4,12,'Feels fancy for little effort.'),
+    ('lola_planner','Overnight Oats',3,15,'Fine, but a bit plain.'),
+    ('lola_planner','Spaghetti with Marinara',4,20,NULL)
 ) AS v(uname, rname, rating, days_ago, review)
 JOIN user_account u ON u.username = v.uname
 JOIN recipe r       ON r.name = v.rname;
@@ -698,20 +698,20 @@ JOIN recipe r       ON r.name = v.rname;
 -- Meal plans. date_trunc('week', ...) is the Monday of the current week.
 INSERT INTO meal_plan (user_id, plan_date, item_num)
 SELECT u.user_id, date_trunc('week', CURRENT_DATE)::date + v.offset_days, v.items
-FROM (VALUES ('dana_planner', 0, 6), ('alex_pantry', 7, 2)) AS v(uname, offset_days, items)
+FROM (VALUES ('lola_planner', 0, 6), ('joe_pantry', 7, 2)) AS v(uname, offset_days, items)
 JOIN user_account u ON u.username = v.uname;
 
 INSERT INTO meal_plan_recipe (plan_id, recipe_id, day_of_week)
 SELECT mp.plan_id, r.recipe_id, v.dow
 FROM (VALUES
-    ('dana_planner', 0, 'Overnight Oats',            'Monday'),
-    ('dana_planner', 0, 'Black Bean Tacos',          'Tuesday'),
-    ('dana_planner', 0, 'Spaghetti with Marinara',   'Wednesday'),
-    ('dana_planner', 0, 'Lentil Soup',               'Thursday'),
-    ('dana_planner', 0, 'Chicken Broccoli Stir-Fry', 'Friday'),
-    ('dana_planner', 0, 'Garlic Shrimp Pasta',       'Saturday'),
-    ('alex_pantry',  7, 'Egg Fried Rice',            'Monday'),
-    ('alex_pantry',  7, 'Spaghetti with Marinara',   'Tuesday')
+    ('lola_planner', 0, 'Overnight Oats',            'Monday'),
+    ('lola_planner', 0, 'Black Bean Tacos',          'Tuesday'),
+    ('lola_planner', 0, 'Spaghetti with Marinara',   'Wednesday'),
+    ('lola_planner', 0, 'Lentil Soup',               'Thursday'),
+    ('lola_planner', 0, 'Chicken Broccoli Stir-Fry', 'Friday'),
+    ('lola_planner', 0, 'Garlic Shrimp Pasta',       'Saturday'),
+    ('joe_pantry',  7, 'Egg Fried Rice',            'Monday'),
+    ('joe_pantry',  7, 'Spaghetti with Marinara',   'Tuesday')
 ) AS v(uname, offset_days, rname, dow)
 JOIN user_account u ON u.username = v.uname
 JOIN meal_plan mp   ON mp.user_id = u.user_id
