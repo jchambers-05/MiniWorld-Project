@@ -1,23 +1,37 @@
 # MiniWorld: Recipe & Grocery Manager
 
 A web app that helps college students keep track of the groceries they have,
-find recipes they can make with them, avoid their food allergens, and plan
-meals for the week.
+find recipes they can cook with them, avoid their food allergens, and use up
+food before it expires.
 
 CS2300 Database Project, Phase 3. Jayla Chambers, Jana Rawashdeh, Mariah Loggins.
+
+Built with PostgreSQL (database), Python and Flask (web server), and plain
+HTML and CSS (pages).
 
 ## Requirements
 
 | | Version | Notes |
 |---|---|---|
 | Operating system | Windows 10 or 11 | Developed and tested on Windows 11 |
-| Python | 3.10 or newer | Tested with 3.12 |
+| Python | 3.10 or newer | Download from python.org |
 | PostgreSQL | 13 or newer | Tested with 19. Remember the password you set for the `postgres` user during installation. |
 
-The Python packages (Flask, psycopg, bcrypt and others) are listed in
-`requirements.txt` and are installed by the install script.
+The Python packages (Flask, psycopg2-binary, python-dotenv) are listed in
+`requirements.txt` and are installed in step 2 below.
 
-### Installation
+## Installation
+
+Run every command in PowerShell, from the project folder (the folder that
+contains `main.py` and `miniworld_setup.sql`).
+
+### 1. Check that PostgreSQL is running
+
+PostgreSQL normally starts automatically with Windows. If step 3 says
+"connection refused", open the **Services** app, find `postgresql-x64-19`
+(the number is your version), and click **Start**.
+
+### 2. Install the Python packages and create the settings file
 
 ```powershell
 python -m venv .venv
@@ -25,16 +39,31 @@ python -m venv .venv
 copy .env.example .env
 ```
 
-Open `.env` and set `SECRET_KEY` to any long random string. Then build the
-database. psql asks for the `postgres` password:
+Open `.env` in a text editor and replace `change-me` after `SECRET_KEY=` with
+any long random string, with no quotation marks. To generate one, run:
 
 ```powershell
-& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -f miniworld_setup.sql
+python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Replace `19` with your PostgreSQL version. `miniworld_setup.sql` creates the
+Leave the `DATABASE_URL` line as it is. It uses the app login that the
+database setup file creates.
+
+### 3. Build the database
+
+```powershell
+& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -d postgres -f miniworld_setup.sql
+```
+
+Change `19` to your PostgreSQL version. When it asks for a password, type the
+`postgres` password you chose when installing PostgreSQL (nothing appears on
+screen as you type; press Enter).
+
+`miniworld_setup.sql` is the only database file. It creates the
 `recipe_app` database login the app uses, the `recipe_manager` database, every
-table, constraint and view, and the sample data.
+table, constraint, trigger, view and function, and the sample data. It can be
+run again at any time: it **deletes and rebuilds** `recipe_manager`, which
+resets all data to the original sample data.
 
 ## Running the app
 
@@ -42,65 +71,17 @@ table, constraint and view, and the sample data.
 .\.venv\Scripts\python.exe main.py
 ```
 
-Then open <http://127.0.0.1:5000> in a browser. Press Ctrl+C in PowerShell to
-stop the app.
+Open <http://127.0.0.1:5000> in a browser. Press Ctrl+C in PowerShell to stop
+the app. You do not need pgAdmin open; only the PostgreSQL service must be
+running.
 
 ## Sample logins
+Every sample account's password is `password123`. You can also create your own
+account with **Create an account** on the login page.
 
-Every sample account's password is `password123`.
 | Username | What it shows |
 |---|---|
-| `alex_pantry` | Well-stocked pantry; can make several recipes right now |
-| `blake_allergy` | Allergic to milk and peanuts |
-| `casey_expiring` | Items expiring within days, one already expired |
-| `dana_planner` | A meal plan and favourite recipes |
-| `eli_veggie` | Vegetarian pantry |
-| `fatima_nofish` | Allergic to fish and shellfish |
-| `gabe_gym` | Large high-protein pantry and two meal plans |
-| `hana_lactose` | Allergic to milk |
-| `ivan_new` | Brand-new account with an empty inventory |
-| `jordan_budget` | Pasta pantry with one expired item |
-| `kai_cook` | Salmon and shrimp recipes |
-| `lena_student` | Breakfast foods; allergic to tree nuts |
-
-Sample dates are relative to the day the database was built, so "expiring
-soon" items stay realistic. Re-run the setup to reset all data.
-
-## Running the tests
-
-The tests use a separate database, `recipe_manager_test`. Build it once:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -WithTestDatabase
-```
-
-Then run:
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -v
-```
-
-## Project layout
-
-| Path | Contents |
-|---|---|
-| `miniworld_setup.sql` | Creates the database: tables, constraints, views and sample data |
-| `install.ps1` | Install script |
-| `main.py` | Starts the app |
-| `recipe_app/db.py` | Every SQL query the app runs |
-| `recipe_app/auth.py` | Register, log in, log out |
-| `recipe_app/views.py` | Inventory, recipes, allergies and meal plan pages |
-| `recipe_app/templates/` | HTML pages |
-| `recipe_app/static/` | Stylesheet |
-| `tests/` | Automated tests (pytest) |
-| `.env.example` | Template for the `.env` settings file |
-
-## Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| `running scripts is disabled on this system` | Start the script with `powershell -ExecutionPolicy Bypass -File .\install.ps1`, as shown above. |
-| `password authentication failed for user "postgres"` | Use the password you chose when you installed PostgreSQL. |
-| `psql was not found` | Install PostgreSQL, or add its `bin` folder (for example `C:\Program Files\PostgreSQL\19\bin`) to your PATH. |
-| `relation "user_account" does not exist` | The database setup didn't finish. Run the setup again. If psql stops at a `-- More --` prompt, press Space until it finishes. |
-| `KeyError: 'SECRET_KEY'` or `'DATABASE_URL'` | `.env` is missing. Run the install script, or copy `.env.example` to `.env`. |
+| `joe_pantry` | Well-stocked pantry; can cook several recipes right now |
+| `adrian_allergy` | Allergic to peanuts and milk |
+| `peter_expiring` | Groceries about to expire, and one already expired |
+| `lola_planner` | Favorite recipes, ratings and reviews |
