@@ -619,7 +619,7 @@ JOIN allergen a     ON a.name = v.aname;
 INSERT INTO user_inventory (user_id, ingredient_id, quantity, unit, expiration_date)
 SELECT u.user_id, g.ingredient_id, v.qty, g.base_unit, CURRENT_DATE + v.days
 FROM (VALUES
-    -- Alex: can make Egg Fried Rice, Spaghetti with Marinara, Cheesy Eggs, PB Banana Toast
+    -- Joe: can make Egg Fried Rice, Spaghetti with Marinara, Cheesy Eggs, PB Banana Toast
     ('joe_pantry','Eggs',6,12), ('joe_pantry','Butter',100,60), ('joe_pantry','Cheddar cheese',150,20),
     ('joe_pantry','Milk',500,7), ('joe_pantry','Whole wheat bread',8,6),
     ('joe_pantry','Peanut butter',300,NULL), ('joe_pantry','Banana',3,4),
@@ -629,7 +629,7 @@ FROM (VALUES
     ('joe_pantry','White rice',600,NULL), ('joe_pantry','Soy sauce',150,NULL),
     ('joe_pantry','Frozen mixed vegetables',300,90), ('joe_pantry','Onion',2,14),
 
-    -- Blake: can make Tofu Veggie Stir-Fry and Lentil Soup (no peanuts or dairy)
+    -- Adrian: can make Tofu Veggie Stir-Fry and Lentil Soup (no peanuts or dairy)
     ('adrian_allergy','White rice',500,NULL), ('adrian_allergy','Eggs',6,10),
     ('adrian_allergy','Tofu (firm)',400,5), ('adrian_allergy','Broccoli',300,4),
     ('adrian_allergy','Bell pepper',2,6), ('adrian_allergy','Carrot',3,12),
@@ -638,7 +638,7 @@ FROM (VALUES
     ('adrian_allergy','Diced tomatoes (canned)',800,NULL), ('adrian_allergy','Chicken broth',1000,NULL),
     ('adrian_allergy','Onion',3,14), ('adrian_allergy','Spinach',100,3),
 
-    -- Casey: chicken, milk, spinach, yogurt, and bread expire within 3 days
+    -- Peter: chicken, milk, spinach, yogurt, and bread expire within 3 days
     ('peter_expiring','Chicken breast',500,1), ('peter_expiring','Milk',1000,1),
     ('peter_expiring','Spinach',150,2), ('peter_expiring','Greek yogurt',400,2),
     ('peter_expiring','Whole wheat bread',6,2), ('peter_expiring','Eggs',12,9),
@@ -647,7 +647,7 @@ FROM (VALUES
     ('peter_expiring','White rice',500,NULL), ('peter_expiring','Taco seasoning',50,NULL),
     ('peter_expiring','Mozzarella',150,5), ('peter_expiring','Butter',100,30),
 
-    -- Dana: can make Overnight Oats and Black Bean Tacos
+    -- Lola: can make Overnight Oats and Black Bean Tacos
     ('lola_planner','Rolled oats',500,NULL), ('lola_planner','Milk',300,5),
     ('lola_planner','Greek yogurt',200,8), ('lola_planner','Banana',2,3),
     ('lola_planner','Honey',150,NULL), ('lola_planner','Flour tortillas',6,10),
@@ -719,21 +719,3 @@ JOIN meal_plan mp   ON mp.user_id = u.user_id
 JOIN recipe r       ON r.name = v.rname;
 
 COMMIT;
-
--- =====================================================================
--- TRY THESE after running the file (psql -U postgres -d recipe_manager):
---
---   -- Which recipes can each demo user make right now?
---   SELECT u.username, m.recipe_name
---   FROM user_account u, recipe_match(u.user_id) m
---   WHERE m.ingredients_missing = 0 ORDER BY 1, 2;
---
---   -- Calories and macros per serving
---   SELECT * FROM recipe_calories ORDER BY calories_per_serving;
---
---   -- Top-rated recipes
---   SELECT * FROM recipe_rating_summary WHERE review_count > 0 ORDER BY avg_rating DESC;
---
---   -- Cook a recipe for Alex (id 1), then look at the inventory:
---   SELECT cook_recipe(1, (SELECT recipe_id FROM recipe WHERE name = 'Egg Fried Rice'));
--- =====================================================================
